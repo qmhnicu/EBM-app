@@ -31,6 +31,8 @@
         table { width: 100%; margin-top: 20px; border-collapse: collapse; }
         th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
         th { background: #f0f0f0; }
+        .checkbox-cell { text-align: center; }
+        .info-explained-checkbox { width: auto; margin: 0; }
         footer { text-align: center; margin-top: 40px; font-size: 12px; color: #777; }
     </style>
 </head>
@@ -90,6 +92,7 @@
                     <th>Daily Required (ml)</th>
                     <th>Total Provided (ml)</th>
                     <th>Today's Provided (ml)</th>
+                    <th>Info Explained to Parents</th>
                 </tr>
             </thead>
             <tbody></tbody>
@@ -116,7 +119,7 @@
             const pass = document.getElementById('password').value;
             if (!id || !pass) return alert('Enter Bed ID and password.');
             if (appData.users[id]) return alert('Bed ID already exists.');
-            appData.users[id] = { password: pass, requirement: 0, provisions: [] };
+            appData.users[id] = { password: pass, requirement: 0, provisions: [], infoExplained: false };
             saveData();
             alert('Registered! Now login.');
             document.getElementById('user-id').value = '';
@@ -182,6 +185,12 @@
             updateBedsTable();
         }
 
+        function setParentInfoExplained(bed, isExplained) {
+            if (!appData.users[bed]) return;
+            appData.users[bed].infoExplained = isExplained;
+            saveData();
+        }
+
         function deleteBed() {
             const bed = document.getElementById('hcw-bed-select').value;
             if (!bed) return alert('Select a bed to delete.');
@@ -224,7 +233,24 @@
                 const todayProvided = user.provisions.filter(p => p.date.startsWith(today)).reduce((s, p) => s + p.amount, 0);
                 
                 const row = document.createElement('tr');
-                row.innerHTML = `<td>${bed}</td><td>${user.requirement || 0}</td><td>${totalProvided}</td><td>${todayProvided}</td>`;
+                [bed, user.requirement || 0, totalProvided, todayProvided].forEach(value => {
+                    const cell = document.createElement('td');
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+
+                const infoCell = document.createElement('td');
+                infoCell.className = 'checkbox-cell';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.className = 'info-explained-checkbox';
+                checkbox.checked = user.infoExplained === true;
+                checkbox.setAttribute('aria-label', `Information explained to parents for ${bed}`);
+                checkbox.addEventListener('change', () => setParentInfoExplained(bed, checkbox.checked));
+
+                infoCell.appendChild(checkbox);
+                row.appendChild(infoCell);
                 tbody.appendChild(row);
             });
         }
