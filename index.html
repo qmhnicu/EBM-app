@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-store">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>EBM Collection App</title>
     <!-- Cute kawaii cartoon baby milk bottle icon -->
     <link rel="icon" href="https://img.freepik.com/premium-vector/kawaii-cute-feeding-bottle-cartoon-vector-illustration_1120558-48308.jpg">
@@ -28,11 +31,13 @@
         #login-section { display: block; }
         #parent-section { display: none; }
         #hcw-section { display: none; }
-        table { width: 100%; margin-top: 20px; border-collapse: collapse; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; min-width: 680px; margin-top: 20px; border-collapse: collapse; }
         th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
         th { background: #f0f0f0; }
         .checkbox-cell { text-align: center; }
-        .info-explained-checkbox { width: auto; margin: 0; }
+        .info-explained-checkbox { width: auto; margin: 0 8px 0 0; }
+        .info-explained-status { font-size: 13px; white-space: nowrap; }
         footer { text-align: center; margin-top: 40px; font-size: 12px; color: #777; }
     </style>
 </head>
@@ -85,18 +90,20 @@
         <button class="export" onclick="exportAllData()">Export All Data (CSV)</button>
         
         <h3>All Beds Overview</h3>
-        <table id="beds-table">
-            <thead>
-                <tr>
-                    <th>Bed ID</th>
-                    <th>Daily Required (ml)</th>
-                    <th>Total Provided (ml)</th>
-                    <th>Today's Provided (ml)</th>
-                    <th>Info Explained to Parents</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
+        <div class="table-wrapper">
+            <table id="beds-table">
+                <thead>
+                    <tr>
+                        <th>Bed ID</th>
+                        <th>Daily Required (ml)</th>
+                        <th>Total Provided (ml)</th>
+                        <th>Today's Provided (ml)</th>
+                        <th>Info Explained to Parents</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
         
         <button class="logout" onclick="logout()">Logout</button>
     </div>
@@ -185,9 +192,12 @@
             updateBedsTable();
         }
 
-        function setParentInfoExplained(bed, isExplained) {
+        function setParentInfoExplained(bed, isExplained, statusElement) {
             if (!appData.users[bed]) return;
             appData.users[bed].infoExplained = isExplained;
+            if (statusElement) {
+                statusElement.textContent = isExplained ? 'Explained' : 'Not yet';
+            }
             saveData();
         }
 
@@ -203,14 +213,15 @@
         }
 
         function exportAllData() {
-            let csv = 'Bed ID,Date,Amount Provided (ml),Daily Requirement (ml)\n';
+            let csv = 'Bed ID,Date,Amount Provided (ml),Daily Requirement (ml),Info Explained to Parents\n';
             Object.keys(appData.users).forEach(bed => {
                 const user = appData.users[bed];
+                const infoExplained = user.infoExplained === true ? 'Yes' : 'No';
                 user.provisions.forEach(p => {
-                    csv += `${bed},${p.date},${p.amount},${user.requirement || 0}\n`;
+                    csv += `${bed},${p.date},${p.amount},${user.requirement || 0},${infoExplained}\n`;
                 });
             });
-            if (csv === 'Bed ID,Date,Amount Provided (ml),Daily Requirement (ml)\n') {
+            if (csv === 'Bed ID,Date,Amount Provided (ml),Daily Requirement (ml),Info Explained to Parents\n') {
                 return alert('No data to export.');
             }
             const blob = new Blob([csv], { type: 'text/csv' });
@@ -247,9 +258,15 @@
                 checkbox.className = 'info-explained-checkbox';
                 checkbox.checked = user.infoExplained === true;
                 checkbox.setAttribute('aria-label', `Information explained to parents for ${bed}`);
-                checkbox.addEventListener('change', () => setParentInfoExplained(bed, checkbox.checked));
+
+                const status = document.createElement('span');
+                status.className = 'info-explained-status';
+                status.textContent = checkbox.checked ? 'Explained' : 'Not yet';
+
+                checkbox.addEventListener('change', () => setParentInfoExplained(bed, checkbox.checked, status));
 
                 infoCell.appendChild(checkbox);
+                infoCell.appendChild(status);
                 row.appendChild(infoCell);
                 tbody.appendChild(row);
             });
